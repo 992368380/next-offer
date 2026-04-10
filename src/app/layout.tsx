@@ -17,9 +17,9 @@ const bodyFont = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Interview Roundtable",
+  title: "AI 面试辅导团队",
   description:
-    "A bilingual interview workspace for comparing ChatGPT, Doubao, and DeepSeek side by side."
+    "一个由 AI 员工分工协作驱动的面试辅导工作台，用于提交简历、JD 和经历材料，并生成招聘官与职业教练双视角分析。"
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
