@@ -57,6 +57,7 @@ export type ProviderCardState = {
 };
 
 export type AnswerCard = {
+  title: string;
   prompt: string;
   locale: Locale;
   answers: {

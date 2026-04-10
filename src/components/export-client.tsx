@@ -18,13 +18,13 @@ function getStatusLabel(locale: "zh-CN" | "en", status: ProviderStatus) {
   if (locale === "zh-CN") {
     switch (status) {
       case "success":
-        return "已返回";
+        return "已完成";
       case "error":
         return "错误";
       case "timeout":
         return "超时";
       case "loading":
-        return "生成中";
+        return "分析中";
       default:
         return "待生成";
     }
@@ -111,7 +111,7 @@ export function ExportClient() {
                     {copy.workspace.currentQuestion}
                   </p>
                   <h2 className="section-title mt-3 text-4xl leading-tight">
-                    {exportCard.prompt}
+                    {exportCard.title}
                   </h2>
                   <p className="mt-4 text-sm leading-6 text-[var(--muted)]">
                     {copy.exportPage.generatedAt}:{" "}

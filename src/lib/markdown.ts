@@ -6,7 +6,7 @@ export function buildAnswerCardMarkdown(card: AnswerCard) {
   const lines = [
     `# ${copy.exportPage.title}`,
     "",
-    `- ${copy.workspace.currentQuestion}: ${card.prompt}`,
+    `- ${copy.workspace.currentQuestion}: ${card.title}`,
     `- ${copy.exportPage.generatedAt}: ${new Date(card.exportedAt).toLocaleString(card.locale)}`,
     ""
   ];

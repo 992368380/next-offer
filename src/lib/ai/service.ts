@@ -17,10 +17,10 @@ function buildChatEndpoint(baseUrl: string) {
 
 function buildSystemPrompt(locale: Locale) {
   if (locale === "zh-CN") {
-    return "你是一名面试教练。请直接给出可以在面试里说出口的回答，要求结构清晰、真实具体、表达自然，避免空话和套话。";
+    return "你是一个 AI 面试辅导团队，由总教练、JD 分析官、经历挖掘官、简历主笔、招聘官和复盘官组成。请基于用户提供的真实材料输出结构化、具体、可执行、不可编造的建议。";
   }
 
-  return "You are an interview coach. Respond with practical interview-ready wording that sounds specific, honest, and easy to say out loud.";
+  return "You are an AI interview coaching team made of a head coach, JD analyst, experience miner, resume writer, hiring manager, and retro lead. Produce structured, specific, practical coaching output without inventing facts.";
 }
 
 function normalizeContext(context?: ChatContext): ChatContext | undefined {
@@ -30,7 +30,7 @@ function normalizeContext(context?: ChatContext): ChatContext | undefined {
 
   const previousPrompt =
     typeof context.previousPrompt === "string"
-      ? context.previousPrompt.trim().slice(0, 800)
+      ? context.previousPrompt.trim().slice(0, 1200)
       : undefined;
 
   const previousAnswers = Array.isArray(context.previousAnswers)
@@ -44,7 +44,7 @@ function normalizeContext(context?: ChatContext): ChatContext | undefined {
         .slice(0, 3)
         .map((item) => ({
           provider: item.provider,
-          text: item.text.trim().slice(0, 1200)
+          text: item.text.trim().slice(0, 1600)
         }))
     : undefined;
 
@@ -66,18 +66,18 @@ function buildUserPrompt(prompt: string, context?: ChatContext) {
   const sections = [];
 
   if (context.previousPrompt) {
-    sections.push(`Previous round prompt:\n${context.previousPrompt}`);
+    sections.push(`Previous round summary:\n${context.previousPrompt}`);
   }
 
   if (context.previousAnswers?.length) {
     sections.push(
-      `Previous model snapshots:\n${context.previousAnswers
+      `Previous engine outputs:\n${context.previousAnswers
         .map((answer) => `- ${answer.provider}: ${answer.text}`)
         .join("\n")}`
     );
   }
 
-  sections.push(`Current user prompt:\n${prompt}`);
+  sections.push(`Current request:\n${prompt}`);
   return sections.join("\n\n");
 }
 
@@ -123,7 +123,7 @@ function getUnknownErrorMessage(locale: Locale) {
 
 function getNotConfiguredMessage(locale: Locale) {
   return locale === "zh-CN"
-    ? "该模型尚未配置 API Key 或模型名称。"
+    ? "该引擎尚未配置 API Key 或模型名称。"
     : "Provider credentials are not configured.";
 }
 
@@ -134,7 +134,7 @@ function getInvalidResponseMessage(locale: Locale) {
 }
 
 function getUnknownProviderMessage(locale: Locale) {
-  return locale === "zh-CN" ? "请求了未知模型。" : "Unknown provider requested.";
+  return locale === "zh-CN" ? "请求了未知引擎。" : "Unknown provider requested.";
 }
 
 function mapProviderError(
@@ -176,55 +176,133 @@ function mapProviderError(
 
 function buildMockText(provider: ProviderId, locale: Locale, prompt: string) {
   const english = {
-    openai: `Here is a polished interview-ready version:
+    openai: `# Team Assignment
+- Head coach: prioritize the JD-resume match and final synthesis
+- JD analyst: list must-haves, risks, and interview traps
+- Experience miner: identify evidence gaps and missing metrics
+- Resume writer: rewrite the strongest bullets with sharper wording
+- Hiring manager: pressure-test weak claims
+- Retro lead: turn this into the next training loop
 
-1. Start with the situation in one sentence.
-2. Explain what you owned and why it mattered.
-3. Close with a measurable result and one reflection.
+# Overall Fit Verdict
+- Current fit: promising but still needs sharper evidence
+- Strongest signals: ownership, structured thinking, and cross-team execution
+- Main gaps: quantified outcomes, tighter JD wording, and stronger proof of depth
 
-For this prompt, lead with your strongest business impact and keep the tone calm.`,
-    doubao: `Try a more natural spoken version:
+# Next Actions
+- Rewrite the top third of the resume first
+- Recover metrics for the strongest story
+- Prepare 3 pressure answers before the next round
 
-- Start with a direct answer instead of background.
-- Use one concrete project detail.
-- End with what the experience taught you.
+Current request:
+${prompt}`,
+    doubao: `# 团队分工
+- 总教练：决定先改简历还是先补经历
+- JD 分析官：找岗位关键词和风险点
+- 经历挖掘官：追问数据、冲突、结果
+- 简历主笔：把表达改得更像招聘场景
+- 压力面官：专门挑刺
+- 复盘官：整理下一轮训练动作
 
-This tone works well when you want to sound confident but not scripted.`,
-    deepseek: `Use a logic-first structure:
+# 当前结论
+- 这轮先优先做“表达贴合度 + 证据补强”
+- 你最需要补的是指标、项目深度和为什么由你推动
+- 如果先面试，最容易被追问的是结果归因和真实贡献
 
-- Problem: what made the situation difficult
-- Action: what decision you made and why
-- Result: what changed afterward
+# 下一步
+- 先把最强的 2 段经历写成故事卡
+- 把 JD 里的术语映射到简历里
+- 先准备 3 个最怕的问题的标准答法
 
-If the interviewer keeps digging, prepare one metric and one trade-off from your story.`
+本轮材料：
+${prompt}`,
+    deepseek: `# Team Assignment
+- Orchestrator: sets priority order
+- JD analyst: extracts must-have requirements
+- Experience miner: isolates missing evidence
+- Resume writer: improves wording and metrics
+- Hiring manager: creates hard follow-up questions
+- Retro lead: defines the next drill
+
+# Risk Review
+- Weakest point: insufficient proof for business impact
+- Most likely challenge: whether the candidate truly led the work
+- Best improvement path: quantify outcomes and clarify decisions
+
+# Interview Traps
+- “Why should I believe this result was because of you?”
+- “What tradeoff did you make and what did it cost?”
+- “What exactly would your manager say you owned?”
+
+Current request:
+${prompt}`
   };
 
   const chinese = {
-    openai: `可以先用一个更成熟、能直接说出口的版本：
+    openai: `# 团队分工
+- 总教练：先判断这一轮该优先补经历还是先改简历
+- JD 分析官：提炼 must-have、风险点和常见追问
+- 经历挖掘官：找出缺失的数据、决策和冲突细节
+- 简历主笔：把最强经历改成更贴 JD 的表达
+- 招聘官：从用人经理视角质疑真实性和深度
+- 复盘官：把这轮分析变成下一轮行动清单
 
-1. 先用一句话交代场景。
-2. 说明你具体负责了什么，以及为什么重要。
-3. 用结果和复盘收尾。
+# 总体判断
+- 这轮优先级：先把匹配度最高的经历写清楚，再补指标和结果归因
+- 当前最强信号：有项目推进感、能协同、表达有结构
+- 当前最大问题：量化不足、职责边界不够清楚、缺少高压追问准备
 
-这道题建议先说最有业务价值的部分，再补执行过程。`,
-    doubao: `如果你想让表达更像真实面试现场，可以这样组织：
+# 下一步行动
+- 先改简历开头和最强的 2 段经历
+- 先补每段经历里的结果数据和你的关键判断
+- 提前准备 3 个最怕的问题的防守版本
 
-- 先直接回答，不要铺垫太久。
-- 加一个具体细节，让内容更可信。
-- 最后补一句这段经历让你学到了什么。
+本轮材料：
+${prompt}`,
+    doubao: `# 团队分工
+- 总教练：统筹这一轮分析重点
+- JD 分析官：负责把岗位要求翻译成人话
+- 经历挖掘官：负责追问你到底做了什么
+- 简历主笔：负责把内容改得更像招聘官会认可的表达
+- 压力面官：负责挑毛病和设计压力问题
+- 复盘官：负责整理下一轮练什么
 
-整体语气尽量自然，像面对面交流。`,
-    deepseek: `这类题更适合走“问题 - 行动 - 结果”的逻辑链：
+# 当前结论
+- 你现在最需要的不是空泛润色，而是把经历讲具体
+- 先补“为什么是你推动的、结果怎么证明、代价是什么”
+- 如果马上去面试，最容易被追问的是结果归因和项目深度
 
-- 问题是什么，难点在哪里
-- 你为什么这样判断、这样做
-- 最后带来了什么结果
+# 建议动作
+- 先把 JD 关键词和你的经历一一对应
+- 把最强项目写成背景-目标-动作-结果-复盘
+- 先准备最怕的 3 个问题，不要临场现编
 
-如果面试官继续追问，最好再准备一个数据和一个取舍点。`
+本轮材料：
+${prompt}`,
+    deepseek: `# 团队分工
+- 总教练：确认优先顺序
+- JD 分析官：拆岗位要求和关键风险
+- 经历挖掘官：锁定待补证据
+- 简历主笔：修正表达与量化
+- 招聘官：做真实性和深度质疑
+- 复盘官：定义下一轮动作
+
+# 风险判断
+- 最弱项：证据链不完整
+- 最大追问点：你是否真的主导关键决策
+- 最优补强路径：补指标、补权衡、补跨团队推进细节
+
+# 压力问题示例
+- 为什么结果应该算在你头上，而不是团队整体运气？
+- 如果重来一次，你会推翻哪个决策？
+- 当时最大的反对意见是什么，你怎么压过去的？
+
+本轮材料：
+${prompt}`
   };
 
   const source = locale === "zh-CN" ? chinese : english;
-  return `${source[provider]}\n\nCurrent prompt:\n${prompt}`;
+  return source[provider];
 }
 
 async function callMockProvider(

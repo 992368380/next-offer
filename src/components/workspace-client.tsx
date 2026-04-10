@@ -7,6 +7,13 @@ import { startTransition, useEffect, useRef, useState } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { ProviderAnswerCard } from "@/components/provider-answer-card";
 import { useAppShell } from "@/components/app-shell-provider";
+import {
+  buildCaseTitle,
+  buildCoachingPrompt,
+  getTeamRoles,
+  hasPrimaryMaterials,
+  type CoachingIntake
+} from "@/lib/interview-team";
 import { getCopy, providerOrder } from "@/lib/site-copy";
 import type {
   ChatContext,
@@ -21,9 +28,25 @@ type WorkspaceClientProps = {
 };
 
 type ActiveTurn = {
+  title: string;
   prompt: string;
+  intake: CoachingIntake;
   requestContext?: ChatContext;
   answers: ProviderCardState[];
+};
+
+const emptyIntake: CoachingIntake = {
+  targetRole: "",
+  targetCompany: "",
+  targetIndustry: "",
+  resumeText: "",
+  targetJD: "",
+  strongestExperiences: "",
+  weakAreas: "",
+  fearedQuestions: "",
+  portfolioLinks: "",
+  xiaohongshuResearch: "",
+  extraNotes: ""
 };
 
 export function WorkspaceClient({ providers }: WorkspaceClientProps) {
@@ -31,29 +54,41 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
   const copy = getCopy(locale);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const teamRoles = getTeamRoles(locale);
   const defaultProviders = providers
     .filter((provider) => provider.mode !== "unavailable")
     .map((provider) => provider.id);
-  const queryPrompt = searchParams.get("prompt");
-  const hasSeededPrompt = useRef(false);
+  const hasSeededParams = useRef(false);
 
   const [selectedProviders, setSelectedProviders] = useState<ProviderId[]>(defaultProviders);
-  const [promptInput, setPromptInput] = useState("");
   const [followUpInput, setFollowUpInput] = useState("");
   const [banner, setBanner] = useState<string | null>(null);
   const [activeTurn, setActiveTurn] = useState<ActiveTurn | null>(null);
   const [activeMobileProvider, setActiveMobileProvider] = useState<ProviderId>(
     providerOrder[0]
   );
+  const [intake, setIntake] = useState<CoachingIntake>(emptyIntake);
 
   useEffect(() => {
-    if (!queryPrompt || hasSeededPrompt.current) {
+    if (hasSeededParams.current) {
       return;
     }
 
-    setPromptInput(queryPrompt);
-    hasSeededPrompt.current = true;
-  }, [queryPrompt]);
+    const role = searchParams.get("role");
+    const company = searchParams.get("company");
+
+    if (!role && !company) {
+      hasSeededParams.current = true;
+      return;
+    }
+
+    setIntake((current) => ({
+      ...current,
+      targetRole: role ?? current.targetRole,
+      targetCompany: company ?? current.targetCompany
+    }));
+    hasSeededParams.current = true;
+  }, [searchParams]);
 
   useEffect(() => {
     const nextProvider =
@@ -62,6 +97,13 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
       providerOrder[0];
     setActiveMobileProvider(nextProvider);
   }, [activeMobileProvider, selectedProviders]);
+
+  function updateIntake<K extends keyof CoachingIntake>(field: K, value: CoachingIntake[K]) {
+    setIntake((current) => ({
+      ...current,
+      [field]: value
+    }));
+  }
 
   function createAnswerSlots(requestedProviders: ProviderId[]) {
     return providerOrder.map((providerId) => {
@@ -107,19 +149,17 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
     }
 
     return {
-      previousPrompt: turn.prompt,
+      previousPrompt: turn.title,
       previousAnswers
     };
   }
 
-  async function runPrompt(
-    nextPrompt: string,
+  async function runAnalysis(
+    nextIntake: CoachingIntake,
     requestedProviders: ProviderId[],
-    requestContext?: ChatContext
+    followUpNote?: string
   ) {
-    const trimmedPrompt = nextPrompt.trim();
-
-    if (!trimmedPrompt) {
+    if (!hasPrimaryMaterials(nextIntake)) {
       setBanner(copy.workspace.emptyPrompt);
       return;
     }
@@ -129,8 +169,14 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
       return;
     }
 
+    const title = buildCaseTitle(nextIntake, locale);
+    const prompt = buildCoachingPrompt(nextIntake, locale, followUpNote);
+    const requestContext = followUpNote ? buildFollowUpContext(activeTurn) : undefined;
+
     const draftTurn: ActiveTurn = {
-      prompt: trimmedPrompt,
+      title,
+      prompt,
+      intake: nextIntake,
       requestContext,
       answers: createAnswerSlots(requestedProviders)
     };
@@ -145,7 +191,7 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          prompt: trimmedPrompt,
+          prompt,
           locale,
           providers: requestedProviders,
           context: requestContext
@@ -161,7 +207,9 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
       }
 
       setActiveTurn({
-        prompt: payload.prompt,
+        title,
+        prompt,
+        intake: nextIntake,
         requestContext,
         answers: providerOrder.map((providerId) => {
           const match = payload.answers.find((answer) => answer.provider === providerId);
@@ -311,6 +359,7 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
     }
 
     setExportCard({
+      title: activeTurn.title,
       prompt: activeTurn.prompt,
       locale,
       answers: activeTurn.answers,
@@ -350,77 +399,285 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
           </div>
         </section>
 
-        <section className="grid gap-6 xl:grid-cols-[0.34fr_0.66fr]">
+        <section className="glass-panel rounded-[28px] p-6 sm:p-8">
+          <div className="grid gap-6 lg:grid-cols-[0.72fr_1.28fr]">
+            <div>
+              <p className="text-sm uppercase tracking-[0.2em] text-[var(--muted)]">
+                {copy.workspace.rolesTitle}
+              </p>
+              <h2 className="section-title mt-3 text-4xl">
+                {copy.workspace.rolesDescription}
+              </h2>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {teamRoles.map((role) => (
+                <article
+                  key={role.key}
+                  className="rounded-3xl border border-[var(--border)] bg-white/80 p-5"
+                >
+                  <p className="text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+                    {role.owner}
+                  </p>
+                  <h3 className="mt-3 text-xl font-semibold text-[var(--text)]">
+                    {role.title}
+                  </h3>
+                  <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
+                    {role.responsibility}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="grid gap-6 xl:grid-cols-[0.4fr_0.6fr]">
           <aside className="glass-panel rounded-[28px] p-6">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="section-title text-3xl">{copy.workspace.providerPanelTitle}</h2>
+              <div>
+                <h2 className="section-title text-3xl">{copy.workspace.intakeTitle}</h2>
+                <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+                  {copy.workspace.intakeDescription}
+                </p>
+              </div>
               <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs uppercase tracking-[0.16em] text-[var(--accent)]">
                 {copy.workspace.selectedCount} {selectedProviders.length}
               </span>
             </div>
 
-            <div className="mt-5 grid gap-3">
-              {providerOrder.map((providerId) => {
-                const provider = providers.find((item) => item.id === providerId);
+            <div className="mt-6 grid gap-4">
+              <div>
+                <label className="text-sm font-medium text-[var(--text)]" htmlFor="target-role">
+                  {copy.workspace.targetRoleLabel}
+                </label>
+                <input
+                  id="target-role"
+                  value={intake.targetRole}
+                  onChange={(event) => updateIntake("targetRole", event.target.value)}
+                  placeholder={copy.workspace.targetRolePlaceholder}
+                  className="mt-3 w-full rounded-[20px] border border-[var(--border)] bg-white/80 px-4 py-3 text-sm outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                />
+              </div>
 
-                if (!provider) {
-                  return null;
-                }
-
-                const selected = selectedProviders.includes(provider.id);
-
-                return (
-                  <button
-                    key={provider.id}
-                    type="button"
-                    onClick={() => toggleProvider(provider.id)}
-                    disabled={provider.mode === "unavailable"}
-                    className={`rounded-[24px] border px-4 py-4 text-left transition ${
-                      selected
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                        : "border-[var(--border)] bg-white/80"
-                    } ${
-                      provider.mode === "unavailable"
-                        ? "cursor-not-allowed opacity-60"
-                        : "hover:-translate-y-0.5"
-                    }`}
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label
+                    className="text-sm font-medium text-[var(--text)]"
+                    htmlFor="target-company"
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <strong>{provider.label}</strong>
-                      <span className="rounded-full bg-black/5 px-3 py-1 text-xs uppercase tracking-[0.16em] text-[var(--muted)]">
-                        {provider.mode === "live"
-                          ? copy.common.live
-                          : provider.mode === "mock"
-                            ? copy.common.mock
-                            : copy.common.unavailable}
-                      </span>
-                    </div>
-                    <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-                      {copy.providerDescriptions[provider.id]}
-                    </p>
-                  </button>
-                );
-              })}
+                    {copy.workspace.targetCompanyLabel}
+                  </label>
+                  <input
+                    id="target-company"
+                    value={intake.targetCompany}
+                    onChange={(event) => updateIntake("targetCompany", event.target.value)}
+                    placeholder={copy.workspace.targetCompanyPlaceholder}
+                    className="mt-3 w-full rounded-[20px] border border-[var(--border)] bg-white/80 px-4 py-3 text-sm outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    className="text-sm font-medium text-[var(--text)]"
+                    htmlFor="target-industry"
+                  >
+                    {copy.workspace.targetIndustryLabel}
+                  </label>
+                  <input
+                    id="target-industry"
+                    value={intake.targetIndustry}
+                    onChange={(event) => updateIntake("targetIndustry", event.target.value)}
+                    placeholder={copy.workspace.targetIndustryPlaceholder}
+                    className="mt-3 w-full rounded-[20px] border border-[var(--border)] bg-white/80 px-4 py-3 text-sm outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-[var(--text)]" htmlFor="resume-text">
+                  {copy.workspace.resumeLabel}
+                </label>
+                <textarea
+                  id="resume-text"
+                  value={intake.resumeText}
+                  onChange={(event) => updateIntake("resumeText", event.target.value)}
+                  placeholder={copy.workspace.resumePlaceholder}
+                  rows={9}
+                  className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-[var(--text)]" htmlFor="target-jd">
+                  {copy.workspace.jdLabel}
+                </label>
+                <textarea
+                  id="target-jd"
+                  value={intake.targetJD}
+                  onChange={(event) => updateIntake("targetJD", event.target.value)}
+                  placeholder={copy.workspace.jdPlaceholder}
+                  rows={8}
+                  className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                />
+              </div>
+
+              <div>
+                <label
+                  className="text-sm font-medium text-[var(--text)]"
+                  htmlFor="strongest-experiences"
+                >
+                  {copy.workspace.experiencesLabel}
+                </label>
+                <textarea
+                  id="strongest-experiences"
+                  value={intake.strongestExperiences}
+                  onChange={(event) =>
+                    updateIntake("strongestExperiences", event.target.value)
+                  }
+                  placeholder={copy.workspace.experiencesPlaceholder}
+                  rows={6}
+                  className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                />
+              </div>
+
+              <div className="grid gap-4">
+                <div>
+                  <label
+                    className="text-sm font-medium text-[var(--text)]"
+                    htmlFor="weak-areas"
+                  >
+                    {copy.workspace.weakAreasLabel}
+                  </label>
+                  <textarea
+                    id="weak-areas"
+                    value={intake.weakAreas}
+                    onChange={(event) => updateIntake("weakAreas", event.target.value)}
+                    placeholder={copy.workspace.weakAreasPlaceholder}
+                    rows={4}
+                    className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    className="text-sm font-medium text-[var(--text)]"
+                    htmlFor="feared-questions"
+                  >
+                    {copy.workspace.fearedQuestionsLabel}
+                  </label>
+                  <textarea
+                    id="feared-questions"
+                    value={intake.fearedQuestions}
+                    onChange={(event) => updateIntake("fearedQuestions", event.target.value)}
+                    placeholder={copy.workspace.fearedQuestionsPlaceholder}
+                    rows={4}
+                    className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-[var(--text)]" htmlFor="portfolio">
+                    {copy.workspace.portfolioLabel}
+                  </label>
+                  <textarea
+                    id="portfolio"
+                    value={intake.portfolioLinks}
+                    onChange={(event) => updateIntake("portfolioLinks", event.target.value)}
+                    placeholder={copy.workspace.portfolioPlaceholder}
+                    rows={3}
+                    className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-[var(--text)]" htmlFor="research">
+                    {copy.workspace.researchLabel}
+                  </label>
+                  <textarea
+                    id="research"
+                    value={intake.xiaohongshuResearch}
+                    onChange={(event) =>
+                      updateIntake("xiaohongshuResearch", event.target.value)
+                    }
+                    placeholder={copy.workspace.researchPlaceholder}
+                    rows={3}
+                    className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-[var(--text)]" htmlFor="extra-notes">
+                    {copy.workspace.extraNotesLabel}
+                  </label>
+                  <textarea
+                    id="extra-notes"
+                    value={intake.extraNotes}
+                    onChange={(event) => updateIntake("extraNotes", event.target.value)}
+                    placeholder={copy.workspace.extraNotesPlaceholder}
+                    rows={3}
+                    className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="mt-6">
-              <label className="text-sm font-medium text-[var(--text)]" htmlFor="prompt-input">
-                {copy.workspace.promptLabel}
-              </label>
-              <textarea
-                id="prompt-input"
-                value={promptInput}
-                onChange={(event) => setPromptInput(event.target.value)}
-                placeholder={copy.workspace.promptPlaceholder}
-                rows={7}
-                className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
-              />
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-lg font-semibold text-[var(--text)]">
+                  {copy.workspace.providerPanelTitle}
+                </h3>
+                <span className="text-xs uppercase tracking-[0.18em] text-[var(--muted)]">
+                  {copy.common.providerEngine}
+                </span>
+              </div>
+              <div className="mt-4 grid gap-3">
+                {providerOrder.map((providerId) => {
+                  const provider = providers.find((item) => item.id === providerId);
+
+                  if (!provider) {
+                    return null;
+                  }
+
+                  const selected = selectedProviders.includes(provider.id);
+
+                  return (
+                    <button
+                      key={provider.id}
+                      type="button"
+                      onClick={() => toggleProvider(provider.id)}
+                      disabled={provider.mode === "unavailable"}
+                      className={`rounded-[24px] border px-4 py-4 text-left transition ${
+                        selected
+                          ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                          : "border-[var(--border)] bg-white/80"
+                      } ${
+                        provider.mode === "unavailable"
+                          ? "cursor-not-allowed opacity-60"
+                          : "hover:-translate-y-0.5"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <strong>{provider.label}</strong>
+                        <span className="rounded-full bg-black/5 px-3 py-1 text-xs uppercase tracking-[0.16em] text-[var(--muted)]">
+                          {provider.mode === "live"
+                            ? copy.common.live
+                            : provider.mode === "mock"
+                              ? copy.common.mock
+                              : copy.common.unavailable}
+                        </span>
+                      </div>
+                      <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
+                        {copy.providerDescriptions[provider.id]}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="mt-4 grid gap-3">
+            <div className="mt-6 grid gap-3">
               <button
                 type="button"
-                onClick={() => runPrompt(promptInput, selectedProviders)}
+                onClick={() => runAnalysis(intake, selectedProviders)}
                 disabled={!hasAnyProvider}
                 className="rounded-full bg-[var(--text)] px-5 py-3 text-sm text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -438,19 +695,6 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
                 {banner}
               </div>
             )}
-
-            <div className="mt-6 flex flex-wrap gap-2">
-              {copy.home.suggestions.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => setPromptInput(prompt)}
-                  className="rounded-full border border-[var(--border)] bg-white/70 px-3 py-2 text-xs text-[var(--muted)] transition hover:bg-white"
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
           </aside>
 
           <section className="flex flex-col gap-6">
@@ -459,8 +703,8 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
                 <div>
                   <h2 className="section-title text-3xl">{copy.workspace.answerPanelTitle}</h2>
                   <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-                    {activeTurn?.prompt
-                      ? `${copy.workspace.currentQuestion}: ${activeTurn.prompt}`
+                    {activeTurn?.title
+                      ? `${copy.workspace.currentQuestion}: ${activeTurn.title}`
                       : copy.workspace.answerSummary}
                   </p>
                 </div>
@@ -557,9 +801,7 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
               <div className="mt-4 flex flex-wrap gap-3">
                 <button
                   type="button"
-                  onClick={() =>
-                    runPrompt(followUpInput, selectedProviders, buildFollowUpContext(activeTurn))
-                  }
+                  onClick={() => runAnalysis(intake, selectedProviders, followUpInput)}
                   className="rounded-full bg-[var(--text)] px-5 py-3 text-sm text-white transition hover:-translate-y-0.5"
                 >
                   {copy.workspace.followUpAction}

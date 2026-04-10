@@ -45,6 +45,19 @@ describe("HomePage", () => {
     cleanup();
   });
 
+  test("renders the team-based Chinese landing page", () => {
+    render(
+      <AppShellProvider>
+        <HomePage providers={providers} />
+      </AppShellProvider>
+    );
+
+    expect(
+      screen.getByText("把简历、JD 和真实经历交给一个 AI 面试辅导团队。")
+    ).toBeInTheDocument();
+    expect(screen.getByText("总教练 / 指挥官")).toBeInTheDocument();
+  });
+
   test("switches the homepage copy to English", () => {
     render(
       <AppShellProvider>
@@ -56,11 +69,9 @@ describe("HomePage", () => {
 
     expect(
       screen.getByText(
-        "Send the same interview question to ChatGPT, Doubao, and DeepSeek."
+        "Turn your resume, JD, and real experience into a coordinated AI coaching workflow."
       )
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Start Comparing Answers" })
-    ).toHaveAttribute("href", "/workspace");
+    expect(screen.getByText("Head Coach / Orchestrator")).toBeInTheDocument();
   });
 });
