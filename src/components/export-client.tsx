@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { SiteHeader } from "@/components/site-header";
+import { StructuredAnswerContent } from "@/components/structured-answer-content";
 import { useAppShell } from "@/components/app-shell-provider";
 import { buildAnswerCardMarkdown } from "@/lib/markdown";
 import { getCopy, providerOrder } from "@/lib/site-copy";
@@ -142,9 +143,18 @@ export function ExportClient() {
                             {getStatusLabel(locale, answer.status)}
                           </span>
                         </div>
-                        <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[var(--text)]">
-                          {answer.text || answer.errorMessage}
-                        </p>
+
+                        <div className="mt-4">
+                          {answer.status === "success" ? (
+                            <StructuredAnswerContent locale={locale} content={answer.text} />
+                          ) : (
+                            <div className="rounded-[20px] border border-rose-200 bg-rose-50 p-4">
+                              <p className="whitespace-pre-wrap text-sm leading-7 text-rose-900">
+                                {answer.errorMessage || "-"}
+                              </p>
+                            </div>
+                          )}
+                        </div>
                       </article>
                     );
                   })}

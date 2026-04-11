@@ -133,7 +133,7 @@ describe("WorkspaceClient", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     await waitFor(() => {
-      expect(screen.getByText(/Resume Analyst Output/)).toBeInTheDocument();
+      expect(screen.getAllByText(/Resume Analyst Output/).length).toBeGreaterThan(0);
     });
   });
 });

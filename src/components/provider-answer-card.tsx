@@ -1,5 +1,6 @@
 "use client";
 
+import { StructuredAnswerContent } from "@/components/structured-answer-content";
 import { getCopy } from "@/lib/site-copy";
 import type { Locale, ProviderCatalogItem, ProviderCardState } from "@/lib/ai/types";
 
@@ -63,9 +64,15 @@ export function ProviderAnswerCard({
           answer.status === "error" ||
           answer.status === "timeout") && (
           <div className="space-y-4">
-            <p className="whitespace-pre-wrap text-sm leading-7 text-[var(--text)]">
-              {answer.text || answer.errorMessage}
-            </p>
+            {answer.status === "success" ? (
+              <StructuredAnswerContent locale={locale} content={answer.text} />
+            ) : (
+              <div className="rounded-[20px] border border-rose-200 bg-rose-50 p-4">
+                <p className="whitespace-pre-wrap text-sm leading-7 text-rose-900">
+                  {answer.errorMessage}
+                </p>
+              </div>
+            )}
 
             <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] pt-4 text-xs uppercase tracking-[0.16em] text-[var(--muted)]">
               <span>{answer.latencyMs ? `${answer.latencyMs} ms` : "-"}</span>
