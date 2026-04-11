@@ -45,20 +45,20 @@ describe("HomePage", () => {
     cleanup();
   });
 
-  test("renders the team-based Chinese landing page", () => {
+  test("renders the new Chinese agent architecture blocks", () => {
     render(
       <AppShellProvider>
         <HomePage providers={providers} />
       </AppShellProvider>
     );
 
-    expect(
-      screen.getByText("把简历、JD 和真实经历交给一支 AI 面试辅导团队。")
-    ).toBeInTheDocument();
-    expect(screen.getByText("总教练 / 指挥官")).toBeInTheDocument();
+    expect(screen.getByText("Agent 团队架构")).toBeInTheDocument();
+    expect(screen.getByText("简历分析官")).toBeInTheDocument();
+    expect(screen.getByText("每次投递的标准 SOP")).toBeInTheDocument();
+    expect(screen.getByText("技术实现要点")).toBeInTheDocument();
   });
 
-  test("switches the homepage copy to English", () => {
+  test("switches the architecture copy to English", () => {
     render(
       <AppShellProvider>
         <HomePage providers={providers} />
@@ -67,11 +67,8 @@ describe("HomePage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "EN" }));
 
-    expect(
-      screen.getByText(
-        "Turn your resume, JD, and real experience into a coordinated AI coaching workflow."
-      )
-    ).toBeInTheDocument();
-    expect(screen.getByText("Head Coach / Orchestrator")).toBeInTheDocument();
+    expect(screen.getByText("Agent architecture")).toBeInTheDocument();
+    expect(screen.getByText("Resume Analyst Agent")).toBeInTheDocument();
+    expect(screen.getByText("Standard SOP")).toBeInTheDocument();
   });
 });

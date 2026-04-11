@@ -3,6 +3,9 @@ import { describe, expect, test } from "vitest";
 import {
   buildCaseTitle,
   buildCoachingPrompt,
+  getAgentBlueprint,
+  getSystemCapabilities,
+  getWorkflowSteps,
   hasPrimaryMaterials,
   type CoachingIntake
 } from "@/lib/interview-team";
@@ -41,12 +44,24 @@ describe("interview-team helpers", () => {
     ).toBe(false);
   });
 
-  test("builds a structured Chinese coaching prompt", () => {
+  test("returns the expanded agent blueprint and workflow", () => {
+    const agents = getAgentBlueprint("zh-CN");
+    const workflow = getWorkflowSteps("zh-CN");
+    const capabilities = getSystemCapabilities("zh-CN");
+
+    expect(agents.some((agent) => agent.title === "简历分析官")).toBe(true);
+    expect(agents.some((agent) => agent.title === "豆包通话陪练员")).toBe(true);
+    expect(workflow[0]?.title).toBe("用户提交简历与 JD");
+    expect(capabilities.some((item) => item.title === "多轮对话记忆")).toBe(true);
+  });
+
+  test("builds the upgraded Chinese coaching prompt", () => {
     const prompt = buildCoachingPrompt(intake, "zh-CN");
 
     expect(prompt).toContain("AI 面试辅导团队");
-    expect(prompt).toContain("# 团队分工");
-    expect(prompt).toContain("第一部分：招聘官视角深度评估");
+    expect(prompt).toContain("# Agent 团队分工");
+    expect(prompt).toContain("# 简历分析官输出");
+    expect(prompt).toContain("# 风险提示与差距分析师");
     expect(prompt).toContain("增长产品经理");
     expect(prompt).toContain("小红书");
   });

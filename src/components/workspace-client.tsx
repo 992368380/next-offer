@@ -17,6 +17,7 @@ import {
   buildCaseTitle,
   buildCoachingPrompt,
   getTeamRoles,
+  getWorkflowSteps,
   hasPrimaryMaterials,
   type CoachingIntake
 } from "@/lib/interview-team";
@@ -61,6 +62,7 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const teamRoles = getTeamRoles(locale);
+  const workflowSteps = getWorkflowSteps(locale);
   const defaultProviders = providers
     .filter((provider) => provider.mode !== "unavailable")
     .map((provider) => provider.id);
@@ -467,7 +469,23 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
             <div className="rounded-[28px] border border-[var(--border)] bg-white/70 p-5 text-sm leading-6 text-[var(--muted)]">
               <p className="font-semibold text-[var(--text)]">{copy.workspace.guidanceTitle}</p>
               <p className="mt-3">{copy.workspace.guidanceBody}</p>
-              <p className="mt-3">{copy.workspace.exportHint}</p>
+              <div className="mt-4 grid gap-3">
+                {workflowSteps.slice(0, 3).map((step, index) => (
+                  <div
+                    key={step.key}
+                    className="rounded-[18px] border border-[var(--border)] bg-white/75 px-4 py-3"
+                  >
+                    <p className="text-xs uppercase tracking-[0.16em] text-[var(--accent)]">
+                      {index + 1}. {step.owner}
+                    </p>
+                    <p className="mt-2 font-medium text-[var(--text)]">{step.title}</p>
+                    <p className="mt-1 text-xs leading-6 text-[var(--muted)]">
+                      {step.output}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4">{copy.workspace.exportHint}</p>
             </div>
           </div>
         </section>
@@ -488,15 +506,36 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
                   key={role.key}
                   className="rounded-3xl border border-[var(--border)] bg-white/80 p-5"
                 >
-                  <p className="text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
-                    {role.owner}
-                  </p>
-                  <h3 className="mt-3 text-xl font-semibold text-[var(--text)]">
-                    {role.title}
-                  </h3>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+                        {role.positioning}
+                      </p>
+                      <h3 className="mt-3 text-xl font-semibold text-[var(--text)]">
+                        {role.title}
+                      </h3>
+                    </div>
+                    <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]">
+                      {role.owner}
+                    </span>
+                  </div>
                   <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
                     {role.responsibility}
                   </p>
+                  <div className="mt-4 grid gap-3 rounded-[20px] border border-[var(--border)] bg-[rgba(255,251,245,0.82)] p-4 text-sm leading-6">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
+                        {locale === "zh-CN" ? "输入" : "Input"}
+                      </p>
+                      <p className="mt-1 text-[var(--text)]">{role.input}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
+                        {locale === "zh-CN" ? "输出" : "Output"}
+                      </p>
+                      <p className="mt-1 text-[var(--text)]">{role.output}</p>
+                    </div>
+                  </div>
                 </article>
               ))}
             </div>

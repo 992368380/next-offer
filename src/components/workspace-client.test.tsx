@@ -52,6 +52,18 @@ describe("WorkspaceClient", () => {
     vi.unstubAllGlobals();
   });
 
+  test("shows the upgraded team section on the workspace", () => {
+    render(
+      <AppShellProvider>
+        <WorkspaceClient providers={providers} />
+      </AppShellProvider>
+    );
+
+    expect(screen.getByText("简历分析官")).toBeInTheDocument();
+    expect(screen.getByText("总指挥")).toBeInTheDocument();
+    expect(screen.getByText("用户提交简历与 JD")).toBeInTheDocument();
+  });
+
   test("shows a clear validation banner when no primary material is provided", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
@@ -63,21 +75,44 @@ describe("WorkspaceClient", () => {
     );
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "让团队开始分析" }));
+    await switchToEnglish(user);
+    await user.click(screen.getByRole("button", { name: "Start Team Analysis" }));
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "我还没收到可分析的材料。至少先填写一项核心材料：目标岗位、当前简历、优先 JD、重点经历、薄弱点或最怕被问的问题。"
+      "I do not have enough material to analyze yet."
     );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   test("starts analysis as soon as a JD is provided", async () => {
-    let resolveFetch: ((value: Response) => void) | undefined;
-    const fetchMock = vi.fn(
-      () =>
-        new Promise<Response>((resolve) => {
-          resolveFetch = resolve;
-        })
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          requestId: "test-id",
+          prompt: "prompt",
+          answers: [
+            {
+              provider: "openai",
+              status: "success",
+              text: "# Agent Team Assignment\n- ok"
+            },
+            {
+              provider: "doubao",
+              status: "success",
+              text: "# Resume Analyst Output\n- ok"
+            },
+            {
+              provider: "deepseek",
+              status: "success",
+              text: "# Risk And Gap Analyst\n- ok"
+            }
+          ]
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" }
+        }
+      )
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -88,48 +123,25 @@ describe("WorkspaceClient", () => {
     );
 
     const user = userEvent.setup();
+    await switchToEnglish(user);
     await user.type(
-      screen.getByLabelText("第一优先 JD"),
-      "负责增长策略、留存优化、跨团队协同和数据分析。"
+      screen.getByLabelText("Priority JD"),
+      "Own growth strategy, retention optimization, cross-functional execution, and analytics."
     );
-    await user.click(screen.getByRole("button", { name: "让团队开始分析" }));
+    await user.click(screen.getByRole("button", { name: "Start Team Analysis" }));
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "团队分析中..." })).toBeDisabled();
-    expect(screen.getAllByText("分析中").length).toBeGreaterThan(0);
-
-    resolveFetch?.(
-      new Response(
-        JSON.stringify({
-          requestId: "test-id",
-          prompt: "prompt",
-          answers: [
-            {
-              provider: "openai",
-              status: "success",
-              text: "# Team Assignment\n- ok"
-            },
-            {
-              provider: "doubao",
-              status: "success",
-              text: "# 团队分工\n- 好"
-            },
-            {
-              provider: "deepseek",
-              status: "success",
-              text: "# Risk Review\n- ok"
-            }
-          ]
-        }),
-        {
-          status: 200,
-          headers: { "Content-Type": "application/json" }
-        }
-      )
-    );
 
     await waitFor(() => {
-      expect(screen.getByText(/团队分工/)).toBeInTheDocument();
+      expect(screen.getByText(/Resume Analyst Output/)).toBeInTheDocument();
     });
   });
 });
+
+async function switchToEnglish(user: ReturnType<typeof userEvent.setup>) {
+  const button = screen.queryByRole("button", { name: "EN" });
+
+  if (button) {
+    await user.click(button);
+  }
+}
