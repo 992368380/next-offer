@@ -53,7 +53,7 @@ describe("HomePage", () => {
     );
 
     expect(
-      screen.getByText("把简历、JD 和真实经历交给一个 AI 面试辅导团队。")
+      screen.getByText("把简历、JD 和真实经历交给一支 AI 面试辅导团队。")
     ).toBeInTheDocument();
     expect(screen.getByText("总教练 / 指挥官")).toBeInTheDocument();
   });

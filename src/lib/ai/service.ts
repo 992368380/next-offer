@@ -17,7 +17,7 @@ function buildChatEndpoint(baseUrl: string) {
 
 function buildSystemPrompt(locale: Locale) {
   if (locale === "zh-CN") {
-    return "你是一个 AI 面试辅导团队，由总教练、JD 分析官、经历挖掘官、简历主笔、招聘官和复盘官组成。请基于用户提供的真实材料输出结构化、具体、可执行、不可编造的建议。";
+    return "你是一支 AI 面试辅导团队，由总教练、JD 分析官、经历挖掘官、简历主笔、招聘官和复盘官组成。请基于用户提供的真实材料，输出结构化、具体、可执行、不能编造事实的建议。";
   }
 
   return "You are an AI interview coaching team made of a head coach, JD analyst, experience miner, resume writer, hiring manager, and retro lead. Produce structured, specific, practical coaching output without inventing facts.";
@@ -177,7 +177,7 @@ function mapProviderError(
 function buildMockText(provider: ProviderId, locale: Locale, prompt: string) {
   const english = {
     openai: `# Team Assignment
-- Head coach: prioritize the JD-resume match and final synthesis
+- Head coach: prioritize JD-resume fit and final synthesis
 - JD analyst: list must-haves, risks, and interview traps
 - Experience miner: identify evidence gaps and missing metrics
 - Resume writer: rewrite the strongest bullets with sharper wording
@@ -196,33 +196,33 @@ function buildMockText(provider: ProviderId, locale: Locale, prompt: string) {
 
 Current request:
 ${prompt}`,
-    doubao: `# 团队分工
-- 总教练：决定先改简历还是先补经历
-- JD 分析官：找岗位关键词和风险点
-- 经历挖掘官：追问数据、冲突、结果
-- 简历主笔：把表达改得更像招聘场景
-- 压力面官：专门挑刺
-- 复盘官：整理下一轮训练动作
+    doubao: `# Team Assignment
+- Head coach: decide whether to fix resume wording first or recover missing story details
+- JD analyst: translate the role into concrete expectations and keywords
+- Experience miner: ask for the metrics, tradeoffs, and conflicts behind your project
+- Resume writer: rewrite your wording so it sounds more like a hiring conversation
+- Pressure interviewer: challenge weak claims and soft spots
+- Retro lead: turn this round into a tighter next loop
 
-# 当前结论
-- 这轮先优先做“表达贴合度 + 证据补强”
-- 你最需要补的是指标、项目深度和为什么由你推动
-- 如果先面试，最容易被追问的是结果归因和真实贡献
+# Current Take
+- Prioritize role fit and evidence before polishing style
+- The biggest missing pieces are proof, scope, and why the result should count as yours
+- If an interview happened today, the hardest follow-up would likely be around depth and ownership
 
-# 下一步
-- 先把最强的 2 段经历写成故事卡
-- 把 JD 里的术语映射到简历里
-- 先准备 3 个最怕的问题的标准答法
+# Next Actions
+- Turn the strongest 2 stories into structured story cards
+- Map JD keywords back to your resume
+- Prepare standard answers for your 3 hardest questions
 
-本轮材料：
+Current request:
 ${prompt}`,
     deepseek: `# Team Assignment
-- Orchestrator: sets priority order
-- JD analyst: extracts must-have requirements
-- Experience miner: isolates missing evidence
-- Resume writer: improves wording and metrics
-- Hiring manager: creates hard follow-up questions
-- Retro lead: defines the next drill
+- Orchestrator: set priority order
+- JD analyst: extract must-have requirements
+- Experience miner: isolate missing evidence
+- Resume writer: improve wording and metrics
+- Hiring manager: create hard follow-up questions
+- Retro lead: define the next drill
 
 # Risk Review
 - Weakest point: insufficient proof for business impact
@@ -230,9 +230,9 @@ ${prompt}`,
 - Best improvement path: quantify outcomes and clarify decisions
 
 # Interview Traps
-- “Why should I believe this result was because of you?”
-- “What tradeoff did you make and what did it cost?”
-- “What exactly would your manager say you owned?”
+- "Why should I believe this result was because of you?"
+- "What tradeoff did you make and what did it cost?"
+- "What exactly would your manager say you owned?"
 
 Current request:
 ${prompt}`
@@ -241,14 +241,14 @@ ${prompt}`
   const chinese = {
     openai: `# 团队分工
 - 总教练：先判断这一轮该优先补经历还是先改简历
-- JD 分析官：提炼 must-have、风险点和常见追问
+- JD 分析官：提炼 must-have、风险点和高频追问
 - 经历挖掘官：找出缺失的数据、决策和冲突细节
 - 简历主笔：把最强经历改成更贴 JD 的表达
 - 招聘官：从用人经理视角质疑真实性和深度
-- 复盘官：把这轮分析变成下一轮行动清单
+- 复盘官：把这一轮分析变成下一轮行动清单
 
 # 总体判断
-- 这轮优先级：先把匹配度最高的经历写清楚，再补指标和结果归因
+- 这一轮优先级：先把匹配度最高的经历写清楚，再补指标和结果归因
 - 当前最强信号：有项目推进感、能协同、表达有结构
 - 当前最大问题：量化不足、职责边界不够清楚、缺少高压追问准备
 
@@ -265,7 +265,7 @@ ${prompt}`,
 - 经历挖掘官：负责追问你到底做了什么
 - 简历主笔：负责把内容改得更像招聘官会认可的表达
 - 压力面官：负责挑毛病和设计压力问题
-- 复盘官：负责整理下一轮练什么
+- 复盘官：负责整理下一轮训练动作
 
 # 当前结论
 - 你现在最需要的不是空泛润色，而是把经历讲具体
@@ -290,12 +290,12 @@ ${prompt}`,
 # 风险判断
 - 最弱项：证据链不完整
 - 最大追问点：你是否真的主导关键决策
-- 最优补强路径：补指标、补权衡、补跨团队推进细节
+- 最优补强路径：补指标、补权责、补跨团队推进细节
 
 # 压力问题示例
 - 为什么结果应该算在你头上，而不是团队整体运气？
 - 如果重来一次，你会推翻哪个决策？
-- 当时最大的反对意见是什么，你怎么压过去的？
+- 当时最大的反对意见是什么，你是怎么压过去的？
 
 本轮材料：
 ${prompt}`

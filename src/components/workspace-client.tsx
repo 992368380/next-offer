@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { startTransition, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject
+} from "react";
 
 import { SiteHeader } from "@/components/site-header";
 import { ProviderAnswerCard } from "@/components/provider-answer-card";
@@ -68,6 +74,15 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
     providerOrder[0]
   );
   const [intake, setIntake] = useState<CoachingIntake>(emptyIntake);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPrimaryMaterialError, setShowPrimaryMaterialError] = useState(false);
+  const bannerRef = useRef<HTMLDivElement | null>(null);
+  const targetRoleRef = useRef<HTMLInputElement | null>(null);
+  const resumeTextRef = useRef<HTMLTextAreaElement | null>(null);
+  const targetJdRef = useRef<HTMLTextAreaElement | null>(null);
+  const strongestExperiencesRef = useRef<HTMLTextAreaElement | null>(null);
+  const fearedQuestionsRef = useRef<HTMLTextAreaElement | null>(null);
+  const weakAreasRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     if (hasSeededParams.current) {
@@ -99,10 +114,61 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
   }, [activeMobileProvider, selectedProviders]);
 
   function updateIntake<K extends keyof CoachingIntake>(field: K, value: CoachingIntake[K]) {
+    if (showPrimaryMaterialError) {
+      setShowPrimaryMaterialError(false);
+    }
+
     setIntake((current) => ({
       ...current,
       [field]: value
     }));
+  }
+
+  function showBanner(message: string) {
+    setBanner(message);
+    requestAnimationFrame(() => {
+      if (typeof bannerRef.current?.scrollIntoView !== "function") {
+        return;
+      }
+
+      bannerRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest"
+      });
+    });
+  }
+
+  function focusFirstPrimaryField(nextIntake: CoachingIntake) {
+    const prioritizedFields: Array<{
+      value: string;
+      ref: RefObject<HTMLInputElement | null> | RefObject<HTMLTextAreaElement | null>;
+    }> = [
+      { value: nextIntake.resumeText, ref: resumeTextRef },
+      { value: nextIntake.targetJD, ref: targetJdRef },
+      { value: nextIntake.strongestExperiences, ref: strongestExperiencesRef },
+      { value: nextIntake.fearedQuestions, ref: fearedQuestionsRef },
+      { value: nextIntake.weakAreas, ref: weakAreasRef },
+      { value: nextIntake.targetRole, ref: targetRoleRef }
+    ];
+
+    const firstEmpty = prioritizedFields.find((field) => field.value.trim().length === 0);
+    firstEmpty?.ref.current?.focus();
+  }
+
+  function getInputClass(shouldHighlight: boolean) {
+    return `mt-3 w-full rounded-[20px] bg-white/80 px-4 py-3 text-sm outline-none transition placeholder:text-[var(--muted)] ${
+      shouldHighlight
+        ? "border border-rose-400 ring-4 ring-rose-100 focus:border-rose-500"
+        : "border border-[var(--border)] focus:border-[var(--accent)]"
+    }`;
+  }
+
+  function getTextareaClass(shouldHighlight: boolean) {
+    return `mt-3 w-full rounded-[24px] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] ${
+      shouldHighlight
+        ? "border border-rose-400 ring-4 ring-rose-100 focus:border-rose-500"
+        : "border border-[var(--border)] focus:border-[var(--accent)]"
+    }`;
   }
 
   function createAnswerSlots(requestedProviders: ProviderId[]) {
@@ -160,12 +226,14 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
     followUpNote?: string
   ) {
     if (!hasPrimaryMaterials(nextIntake)) {
-      setBanner(copy.workspace.emptyPrompt);
+      setShowPrimaryMaterialError(true);
+      showBanner(copy.workspace.emptyPrompt);
+      focusFirstPrimaryField(nextIntake);
       return;
     }
 
     if (requestedProviders.length === 0) {
-      setBanner(copy.workspace.noProvider);
+      showBanner(copy.workspace.noProvider);
       return;
     }
 
@@ -181,7 +249,9 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
       answers: createAnswerSlots(requestedProviders)
     };
 
+    setShowPrimaryMaterialError(false);
     setBanner(null);
+    setIsSubmitting(true);
     setActiveTurn(draftTurn);
 
     try {
@@ -233,7 +303,7 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
       });
       setFollowUpInput("");
     } catch (error) {
-      setBanner(error instanceof Error ? error.message : "Unknown request error.");
+      showBanner(error instanceof Error ? error.message : "Unknown request error.");
       setActiveTurn((current) =>
         current
           ? {
@@ -252,6 +322,8 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
             }
           : current
       );
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -372,6 +444,7 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
   }
 
   const hasAnyProvider = defaultProviders.length > 0;
+  const highlightPrimaryInputs = showPrimaryMaterialError && !hasPrimaryMaterials(intake);
 
   return (
     <div className="page-frame">
@@ -451,11 +524,18 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
                 </label>
                 <input
                   id="target-role"
+                  ref={targetRoleRef}
                   value={intake.targetRole}
                   onChange={(event) => updateIntake("targetRole", event.target.value)}
                   placeholder={copy.workspace.targetRolePlaceholder}
-                  className="mt-3 w-full rounded-[20px] border border-[var(--border)] bg-white/80 px-4 py-3 text-sm outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                  aria-invalid={highlightPrimaryInputs && intake.targetRole.trim().length === 0}
+                  className={getInputClass(
+                    highlightPrimaryInputs && intake.targetRole.trim().length === 0
+                  )}
                 />
+                <p className="mt-2 text-xs leading-6 text-[var(--muted)]">
+                  {copy.workspace.roleHint}
+                </p>
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
@@ -498,11 +578,15 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
                 </label>
                 <textarea
                   id="resume-text"
+                  ref={resumeTextRef}
                   value={intake.resumeText}
                   onChange={(event) => updateIntake("resumeText", event.target.value)}
                   placeholder={copy.workspace.resumePlaceholder}
                   rows={9}
-                  className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                  aria-invalid={highlightPrimaryInputs && intake.resumeText.trim().length === 0}
+                  className={getTextareaClass(
+                    highlightPrimaryInputs && intake.resumeText.trim().length === 0
+                  )}
                 />
               </div>
 
@@ -512,11 +596,15 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
                 </label>
                 <textarea
                   id="target-jd"
+                  ref={targetJdRef}
                   value={intake.targetJD}
                   onChange={(event) => updateIntake("targetJD", event.target.value)}
                   placeholder={copy.workspace.jdPlaceholder}
                   rows={8}
-                  className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                  aria-invalid={highlightPrimaryInputs && intake.targetJD.trim().length === 0}
+                  className={getTextareaClass(
+                    highlightPrimaryInputs && intake.targetJD.trim().length === 0
+                  )}
                 />
               </div>
 
@@ -529,13 +617,21 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
                 </label>
                 <textarea
                   id="strongest-experiences"
+                  ref={strongestExperiencesRef}
                   value={intake.strongestExperiences}
                   onChange={(event) =>
                     updateIntake("strongestExperiences", event.target.value)
                   }
                   placeholder={copy.workspace.experiencesPlaceholder}
                   rows={6}
-                  className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                  aria-invalid={
+                    highlightPrimaryInputs &&
+                    intake.strongestExperiences.trim().length === 0
+                  }
+                  className={getTextareaClass(
+                    highlightPrimaryInputs &&
+                      intake.strongestExperiences.trim().length === 0
+                  )}
                 />
               </div>
 
@@ -549,11 +645,15 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
                   </label>
                   <textarea
                     id="weak-areas"
+                    ref={weakAreasRef}
                     value={intake.weakAreas}
                     onChange={(event) => updateIntake("weakAreas", event.target.value)}
                     placeholder={copy.workspace.weakAreasPlaceholder}
                     rows={4}
-                    className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                    aria-invalid={highlightPrimaryInputs && intake.weakAreas.trim().length === 0}
+                    className={getTextareaClass(
+                      highlightPrimaryInputs && intake.weakAreas.trim().length === 0
+                    )}
                   />
                 </div>
 
@@ -566,11 +666,18 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
                   </label>
                   <textarea
                     id="feared-questions"
+                    ref={fearedQuestionsRef}
                     value={intake.fearedQuestions}
                     onChange={(event) => updateIntake("fearedQuestions", event.target.value)}
                     placeholder={copy.workspace.fearedQuestionsPlaceholder}
                     rows={4}
-                    className="mt-3 w-full rounded-[24px] border border-[var(--border)] bg-white/80 px-4 py-4 text-sm leading-7 outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
+                    aria-invalid={
+                      highlightPrimaryInputs && intake.fearedQuestions.trim().length === 0
+                    }
+                    className={getTextareaClass(
+                      highlightPrimaryInputs &&
+                        intake.fearedQuestions.trim().length === 0
+                    )}
                   />
                 </div>
 
@@ -675,13 +782,22 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
             </div>
 
             <div className="mt-6 grid gap-3">
+              <div
+                className={`rounded-[22px] border px-4 py-3 text-sm leading-6 ${
+                  highlightPrimaryInputs
+                    ? "border-rose-300 bg-rose-50 text-rose-900"
+                    : "border-[var(--border)] bg-white/75 text-[var(--muted)]"
+                }`}
+              >
+                {copy.workspace.minimumInputHint}
+              </div>
               <button
                 type="button"
                 onClick={() => runAnalysis(intake, selectedProviders)}
-                disabled={!hasAnyProvider}
+                disabled={!hasAnyProvider || isSubmitting}
                 className="rounded-full bg-[var(--text)] px-5 py-3 text-sm text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {copy.workspace.ask}
+                {isSubmitting ? copy.workspace.submitting : copy.workspace.ask}
               </button>
               {!hasAnyProvider && (
                 <p className="text-sm leading-6 text-[var(--muted)]">
@@ -691,7 +807,12 @@ export function WorkspaceClient({ providers }: WorkspaceClientProps) {
             </div>
 
             {banner && (
-              <div className="mt-4 rounded-[22px] border border-amber-700/20 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
+              <div
+                ref={bannerRef}
+                role="status"
+                aria-live="polite"
+                className="mt-4 rounded-[22px] border border-amber-700/20 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"
+              >
                 {banner}
               </div>
             )}

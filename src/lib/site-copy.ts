@@ -78,6 +78,7 @@ type SiteCopy = {
     extraNotesLabel: string;
     extraNotesPlaceholder: string;
     ask: string;
+    submitting: string;
     selectedCount: string;
     providerPanelTitle: string;
     answerPanelTitle: string;
@@ -88,6 +89,8 @@ type SiteCopy = {
     followUpAction: string;
     exportAction: string;
     emptyPrompt: string;
+    minimumInputHint: string;
+    roleHint: string;
     noProvider: string;
     noConfiguredProvider: string;
     exportHint: string;
@@ -132,32 +135,32 @@ export const siteCopy: Record<Locale, SiteCopy> = {
       providerEngine: "底层引擎"
     },
     providerDescriptions: {
-      openai: "适合做综合归纳、招聘官评估和更成熟的简历与答题表达。",
-      doubao: "适合中文语境润色、口语化叙事和更接地气的面试表达。",
-      deepseek: "适合做逻辑拆解、压力追问、硬技能和细节深挖。"
+      openai: "适合做综合归纳、招聘官视角评估，以及更成熟的简历和答题表达。",
+      doubao: "适合做中文润色、口语化叙事，以及更有活人感的面试表达。",
+      deepseek: "适合做逻辑拆解、压力追问、细节深挖和问题树梳理。"
     },
     home: {
-      eyebrow: "面试辅导主工作台",
-      title: "把简历、JD 和真实经历交给一个 AI 面试辅导团队。",
+      eyebrow: "AI Agent 驱动的面试辅导工作台",
+      title: "把简历、JD 和真实经历交给一支 AI 面试辅导团队。",
       description:
-        "这不是单一聊天机器人，而是一套按岗位分工协作的 AI 员工团队。你把当前简历、目标 JD、项目经历和面试担忧提交到网站里，团队会自动完成 JD 拆解、经历挖掘、简历改写、压力面设计和下一步行动建议。",
+        "这不是单个聊天助手，而是一套按岗位分工协作的 AI 员工团队。你把简历、目标 JD、项目经历、面试担忧和研究线索提交到工作台里，团队会自动完成 JD 拆解、经历挖掘、简历改写、压力面设计和下一步行动建议。",
       primaryCta: "开始提交材料",
       secondaryCta: "查看团队分工",
       statLabel: "第一版重点",
-      statValue: "资料录入 / AI 团队分工 / 双视角评估 / 经历追问 / 可导出分析报告",
+      statValue: "材料录入 / AI 员工分工 / 招聘官 + 职业教练双视角 / 经历追问 / 导出分析报告",
       suggestionTitle: "你可以先准备这些材料",
       suggestions: [
         "当前简历全文或最近一版",
-        "第一优先 JD 与目标岗位名称",
-        "最拿得出手的 3 段经历",
-        "最怕被问到的 3 个问题"
+        "第一优先 JD 和目标岗位名称",
+        "最拿得出手的 2-3 段经历或项目",
+        "你最怕被问到的 3 个问题"
       ],
       modelTitle: "可切换的底层分析引擎",
       flowTitle: "这套系统如何工作",
       flowSteps: [
         {
           title: "提交求职材料",
-          description: "在工作台里录入简历、JD、经历亮点、薄弱点、作品集和研究线索。"
+          description: "在工作台录入简历、JD、经历亮点、薄弱点、作品集和外部研究线索。"
         },
         {
           title: "AI 员工分工协作",
@@ -165,22 +168,22 @@ export const siteCopy: Record<Locale, SiteCopy> = {
         },
         {
           title: "输出可执行结论",
-          description: "拿到招聘官视角、职业教练视角、追问清单、压力题库和下一步动作。"
+          description: "拿到招聘官视角、职业教练视角、追问清单、压力题库和下一步行动。"
         }
       ],
-      previewTitle: "网站第一版会给你的核心成果",
+      previewTitle: "第一版已经能交付的内容",
       previewBullets: [
         "明确每个 AI 员工的岗位分配与职责边界",
-        "围绕 JD 做简历、经历、面试的一体化分析",
-        "支持继续追问，把每一轮分析迭代成更强版本"
+        "围绕同一份材料同时做招聘官和职业教练分析",
+        "支持连续追问，把每一轮分析迭代成更强版本"
       ],
       teamTitle: "AI 员工团队",
       teamDescription: "每个员工负责不同环节，避免建议散乱、空泛或只停留在表面。",
       deliverablesTitle: "这一轮会产出的内容",
       deliverables: [
-        "招聘官视角：匹配度、亮点、风险、重点考核项",
-        "职业教练视角：品牌定位、故事卡、简历优化建议",
-        "经历挖掘问题：帮助你回忆关键细节和指标",
+        "招聘官视角：匹配度、亮点、风险和重点考核项",
+        "职业教练视角：个人定位、故事卡、简历优化和措辞建议",
+        "经历挖掘问题：帮你回忆关键细节、指标和决策",
         "压力面问题：最难回答的问题及答题陷阱",
         "下一步行动：先改什么、先准备什么、先补什么"
       ]
@@ -188,13 +191,13 @@ export const siteCopy: Record<Locale, SiteCopy> = {
     workspacePage: {
       eyebrow: "Workspace",
       title: "AI 面试辅导团队工作台",
-      description: "把你的求职材料录进去，让 AI 员工团队直接开始分工分析。"
+      description: "把你的求职材料录进去，让 AI 员工团队开始分工分析。"
     },
     workspace: {
       intakeTitle: "材料录入区",
-      intakeDescription: "你提交的内容越真实、越具体，团队给出的结论就越可执行。",
+      intakeDescription: "你提交的内容越真实、越具体，团队给出的结论就越能直接拿来用。",
       targetRoleLabel: "目标岗位",
-      targetRolePlaceholder: "例如：产品经理 / 用户增长 / 商业分析 / 前端开发",
+      targetRolePlaceholder: "例如：产品经理 / 用户增长 / 商业分析 / 前端工程师",
       targetCompanyLabel: "目标公司",
       targetCompanyPlaceholder: "例如：字节跳动 / 小米 / 小红书 / 暂未确定",
       targetIndustryLabel: "目标行业 / 方向",
@@ -204,7 +207,7 @@ export const siteCopy: Record<Locale, SiteCopy> = {
       jdLabel: "第一优先 JD",
       jdPlaceholder: "粘贴你要重点匹配的 JD，越完整越好。",
       experiencesLabel: "最想强化的经历 / 项目",
-      experiencesPlaceholder: "写 2-3 段你最能打的经历，也可以把你记得的碎片先写上来。",
+      experiencesPlaceholder: "写 2-3 段你最能打的经历，也可以先写碎片信息。",
       weakAreasLabel: "当前薄弱点 / 不确定点",
       weakAreasPlaceholder: "例如：数据不够清楚、跨团队推进讲不顺、转行经历不好解释。",
       fearedQuestionsLabel: "最怕被问的问题",
@@ -214,19 +217,24 @@ export const siteCopy: Record<Locale, SiteCopy> = {
       researchLabel: "小红书 / 外部研究线索",
       researchPlaceholder: "贴关键词、帖子链接、截图摘要，后续可以继续补。",
       extraNotesLabel: "额外备注",
-      extraNotesPlaceholder: "例如：本轮重点想冲一面、想先改简历、想补经历叙事。",
+      extraNotesPlaceholder: "例如：本轮重点想冲一面、先改简历、先补经历叙事。",
       ask: "让团队开始分析",
+      submitting: "团队分析中...",
       selectedCount: "当前启用引擎",
       providerPanelTitle: "底层模型选择",
       answerPanelTitle: "团队分析结果",
       guidanceTitle: "先有真实材料，再谈高质量结论",
       guidanceBody:
-        "第一版主链路不是电话实战，而是资料录入、岗位分析、经历挖掘、简历改写和压力面准备。你后续和豆包电话练完的转写，也可以继续贴回来复盘。",
+        "第一版主链路不是电话实战，而是材料录入、岗位分析、经历挖掘、简历改写和压力面准备。后续你和豆包练习后的转写，也可以继续贴回来复盘。",
       followUpLabel: "继续追问 / 继续补料",
-      followUpPlaceholder: "例如：请重点帮我把这段增长经历写得更像 JD 里的语言；或者请先追问我这段项目里的指标和冲突。",
+      followUpPlaceholder: "例如：请重点帮我把这段增长经历写得更像 JD 里的语言；或者先追问我这段项目里的指标和冲突。",
       followUpAction: "基于当前结论继续分析",
       exportAction: "导出本轮分析",
-      emptyPrompt: "请至少填写目标岗位，并补充简历、JD 或经历材料中的任意一项。",
+      emptyPrompt:
+        "我还没收到可分析的材料。至少先填写一项核心材料：目标岗位、当前简历、优先 JD、重点经历、薄弱点或最怕被问的问题。",
+      minimumInputHint:
+        "至少填写一项核心材料：目标岗位、当前简历、优先 JD、重点经历、薄弱点或最怕被问的问题。",
+      roleHint: "建议填写，方便团队更准确对齐 JD 语境；如果暂时没有，也可以先贴简历或 JD 开始分析。",
       noProvider: "请至少选择一个可用引擎。",
       noConfiguredProvider: "当前没有可用模型，请先检查环境变量配置。",
       exportHint: "导出会带走本轮标题和所有引擎输出，方便后续继续整理成正式简历或面试稿。",
@@ -353,6 +361,7 @@ export const siteCopy: Record<Locale, SiteCopy> = {
       extraNotesLabel: "Extra notes",
       extraNotesPlaceholder: "For example: focus on resume first, prep for first-round interview, fix one project story.",
       ask: "Start Team Analysis",
+      submitting: "Analyzing...",
       selectedCount: "Active engines",
       providerPanelTitle: "Model engines",
       answerPanelTitle: "Team analysis output",
@@ -364,7 +373,11 @@ export const siteCopy: Record<Locale, SiteCopy> = {
         "For example: rewrite this growth story using the JD language, or ask me the missing metrics first.",
       followUpAction: "Continue This Analysis",
       exportAction: "Export This Round",
-      emptyPrompt: "Enter a target role and at least one material source such as resume, JD, or experience notes.",
+      emptyPrompt:
+        "I do not have enough material to analyze yet. Add at least one core input: target role, current resume, priority JD, strongest experience, weak areas, or feared questions.",
+      minimumInputHint:
+        "Add at least one core input: target role, current resume, priority JD, strongest experience, weak areas, or feared questions.",
+      roleHint: "Recommended for better role alignment, but you can still start with just a resume or JD.",
       noProvider: "Select at least one available engine.",
       noConfiguredProvider: "No model engine is configured right now.",
       exportHint: "Export includes the round title and every engine output for later editing or review.",
